@@ -1,0 +1,44 @@
+# Production stack: pulls the images built by .github/workflows/docker-publish.yml.
+# Run on the server from this folder, with a .env file next to it (see .env.deploy.example).
+name: mytnb-pd
+
+services:
+  backend:
+    image: ghcr.io/${IMAGE_OWNER}/mytnb-pd-backend:latest
+    env_file:
+      - ./backend.env
+    environment:
+      DATABASE_URL: sqlite+aiosqlite:////app/data/mytnb.db
+    volumes:
+      - ./data:/app/data
+    restart: unless-stopped
+
+  frontend:
+    image: ghcr.io/${IMAGE_OWNER}/mytnb-pd-frontend:latest
+    environment:
+      NODE_ENV: production
+      # Caddy sits in front and sends X-Forwarded-Proto: https, which the
+      # frontend middleware needs to accept sign-in requests.
+      TRUST_PROXY_HEADERS: "true"
+    depends_on:
+      - backend
+    restart: unless-stopped
+
+  caddy:
+    image: caddy:2
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      DOMAIN: ${DOMAIN}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - frontend
+    restart: unless-stopped
+
+volumes:
+  caddy_data:
+  caddy_config:

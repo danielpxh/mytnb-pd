@@ -29,8 +29,12 @@ jobs:
         include:
           - name: backend
             context: ./backend
+            api_url: ""
           - name: frontend
             context: ./frontend
+            # Rewrites in next.config.ts are fixed at build time, so the API
+            # address must match the service name used by docker-compose.
+            api_url: http://backend:8000
     steps:
       - name: Check out source
         uses: actions/checkout@v4
@@ -53,6 +57,8 @@ jobs:
         with:
           context: ${{ matrix.context }}
           push: true
+          build-args: |
+            NEXT_PUBLIC_API_URL=${{ matrix.api_url }}
           tags: |
             ${{ steps.meta.outputs.image }}:latest
             ${{ steps.meta.outputs.image }}:${{ github.sha }}
