@@ -19,3 +19,6 @@ __pycache__/
 # Deployment secrets (examples are committed)
 deploy/backend.env
 !deploy/.env.deploy.example
+
+# Developer-only changelog (kept out of the public repo)
+CHANGELOG.md
