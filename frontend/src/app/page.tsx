@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { Zap, DollarSign, Calendar, Activity } from "lucide-react";
+import { Gauge, DollarSign, Calendar, Activity } from "lucide-react";
 import { useAccounts } from "@/hooks/useAccounts";
 import { useUsageSummary, useDailyUsage, useMonthlyBills } from "@/hooks/useUsage";
 import { StatCard } from "@/components/dashboard/StatCard";
@@ -118,7 +118,7 @@ export default function OverviewPage() {
           title="Last 30 Days"
           value={summaryLoading ? "…" : last30 ? formatKWh(last30.total_kwh) : "-"}
           subtitle={last30 ? `${last30.days} days of data` : undefined}
-          icon={<Zap className="h-4 w-4" />}
+          icon={<Gauge className="h-4 w-4" />}
         />
         <StatCard
           title="30-Day Cost"

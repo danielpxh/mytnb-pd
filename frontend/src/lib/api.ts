@@ -9,10 +9,19 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   });
   if (!res.ok) {
     const body = await res.json().catch(() => undefined);
+    // FastAPI validation errors come back as a list of { msg, loc } items.
     const detail =
       typeof body?.detail === "string"
         ? body.detail
-        : `Request failed (${res.status})`;
+        : Array.isArray(body?.detail)
+          ? body.detail
+              .map((item: { msg?: string; loc?: unknown[] }) => {
+                const field = item.loc?.[item.loc.length - 1];
+                const label = typeof field === "string" ? `${field}: ` : "";
+                return `${label}${item.msg ?? "invalid value"}`;
+              })
+              .join(" ")
+          : `Request failed (${res.status})`;
     throw new Error(detail);
   }
   return res.json() as Promise<T>;
@@ -99,3 +108,16 @@ export const getMonthlyBills = (accountNumber: string) =>
 
 export const getUsageSummary = (accountNumber: string) =>
   request<UsageSummary>(`/usage/summary/${accountNumber}`);
+
+// ── Contact ───────────────────────────────────────────────────────────────────
+
+export interface ContactPayload {
+  name: string;
+  email: string;
+  subject: string;
+  message: string;
+  website: string; // honeypot, always sent empty by the form
+}
+
+export const sendContact = (payload: ContactPayload) =>
+  poster<{ ok: boolean }>("/contact", payload);

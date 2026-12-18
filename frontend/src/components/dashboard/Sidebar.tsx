@@ -4,8 +4,10 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   BarChart2,
+  CircleHelp,
   LoaderCircle,
   LogOut,
+  LayoutDashboard,
   Menu,
   Moon,
   PanelLeftClose,
@@ -14,7 +16,7 @@ import {
   Settings,
   Sun,
   X,
-  Zap,
+  Plug,
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useAccounts } from "@/hooks/useAccounts";
@@ -25,12 +27,14 @@ import { toast } from "sonner";
 import { useAuth } from "@/components/auth/AuthGate";
 import { useTheme } from "@/app/providers";
 import { cn } from "@/lib/utils";
+import { NotificationBell } from "@/components/dashboard/NotificationBell";
 
 const nav = [
-  { href: "/", label: "Overview", icon: Zap },
+  { href: "/", label: "Overview", icon: LayoutDashboard },
   { href: "/usage", label: "Usage", icon: BarChart2 },
   { href: "/bills", label: "Bills", icon: Receipt },
   { href: "/settings", label: "Settings", icon: Settings },
+  { href: "/faq", label: "Help", icon: CircleHelp },
 ];
 
 function ThemeToggle({ iconOnly = false }: { iconOnly?: boolean }) {
@@ -62,16 +66,16 @@ function ThemeToggle({ iconOnly = false }: { iconOnly?: boolean }) {
 function Brand({ compact = false }: { compact?: boolean }) {
   return (
     <div
-      className={cn("flex items-center", compact ? "justify-center" : "gap-3")}
+      className={cn("flex min-w-0 items-center", compact ? "justify-center" : "gap-3")}
     >
-      <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-600 shadow-sm shadow-brand-600/20">
-        <Zap className="h-4 w-4 text-white" />
+      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-600 shadow-sm shadow-brand-600/20">
+        <Plug className="h-4 w-4 text-white" />
       </div>
       {!compact && (
         <div>
           <p className="font-semibold leading-tight text-slate-900">MyTNB-PD</p>
           <p className="text-[11px] leading-tight text-slate-500">
-            Personal dashboard
+            Personalized Dashboard for myTNB
           </p>
         </div>
       )}
@@ -163,7 +167,7 @@ function Navigation({
     <nav
       aria-label="Main navigation"
       className={cn(
-        mobile ? "grid grid-cols-4 gap-1" : "space-y-1",
+        mobile ? "grid grid-cols-5 gap-1" : "space-y-1",
       )}
     >
       {nav.map(({ href, label, icon: Icon }) => (
@@ -190,7 +194,7 @@ function Navigation({
           className={cn(
             "flex items-center rounded-lg text-sm font-medium transition-colors",
             mobile
-              ? "flex-col justify-center gap-1 px-2 py-2 text-xs"
+              ? "min-h-14 flex-col justify-center gap-1 px-2 py-2.5 text-xs"
               : collapsed
                 ? "justify-center px-3 py-3"
                 : "gap-3 px-3 py-2.5",
@@ -260,17 +264,29 @@ export function Sidebar() {
             collapsed ? "justify-center px-2" : "justify-between px-5",
           )}
         >
-          <Brand compact={collapsed} />
+          <button
+            type="button"
+            onClick={() => setCollapsed((value) => !value)}
+            aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+            aria-expanded={!collapsed}
+            title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+            className="min-w-0 rounded-xl text-left transition hover:opacity-90"
+          >
+            <Brand compact={collapsed} />
+          </button>
           {!collapsed && (
-            <button
-              type="button"
-              onClick={() => setCollapsed(true)}
-              aria-label="Collapse sidebar"
-              title="Collapse sidebar"
-              className="rounded-lg p-2 text-slate-500 transition hover:bg-slate-100"
-            >
-              <PanelLeftClose className="h-4 w-4" />
-            </button>
+            <div className="flex items-center gap-1">
+              <NotificationBell />
+              <button
+                type="button"
+                onClick={() => setCollapsed(true)}
+                aria-label="Collapse sidebar"
+                title="Collapse sidebar"
+                className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-slate-500 transition hover:bg-slate-100"
+              >
+                <PanelLeftClose className="h-4 w-4" />
+              </button>
+            </div>
           )}
         </div>
 
@@ -325,10 +341,18 @@ export function Sidebar() {
             <SignOutButton iconOnly={collapsed} />
           </div>
           {!collapsed && (
-            <p className="px-1 text-[10px] leading-relaxed text-slate-400">
-              © 2026 MyTNB-PD contributors. TNB and myTNB are trademarks of
-              Tenaga Nasional Berhad. Unofficial and unaffiliated.
-            </p>
+            <div className="space-y-2 px-1">
+              <nav aria-label="Legal" className="flex flex-wrap gap-x-3 gap-y-1 text-xs">
+                <Link href="/terms" className="inline-flex min-h-8 items-center text-slate-500 hover:text-slate-800 hover:underline">Terms</Link>
+                <Link href="/privacy" className="inline-flex min-h-8 items-center text-slate-500 hover:text-slate-800 hover:underline">Privacy</Link>
+                <Link href="/cookies" className="inline-flex min-h-8 items-center text-slate-500 hover:text-slate-800 hover:underline">Cookies</Link>
+                <Link href="/contact" className="inline-flex min-h-8 items-center text-slate-500 hover:text-slate-800 hover:underline">Contact</Link>
+              </nav>
+              <p className="text-[10px] leading-relaxed text-slate-400">
+                © 2026 MyTNB-PD contributors. TNB and myTNB are trademarks of
+                Tenaga Nasional Berhad. Unofficial and unaffiliated.
+              </p>
+            </div>
           )}
         </div>
       </aside>
@@ -336,21 +360,24 @@ export function Sidebar() {
       <header className="shrink-0 border-b border-slate-200 bg-white px-4 py-3 xl:hidden">
         <div className="flex min-w-0 items-center justify-between gap-3">
           <Brand />
-          <button
-            type="button"
-            onClick={() => setMobileOpen((open) => !open)}
-            aria-expanded={mobileOpen}
-            aria-label={
-              mobileOpen ? "Close navigation menu" : "Open navigation menu"
-            }
-            className="shrink-0 rounded-lg border border-slate-200 p-2 text-slate-600 transition hover:bg-slate-50"
-          >
-            {mobileOpen ? (
-              <X className="h-5 w-5" />
-            ) : (
-              <Menu className="h-5 w-5" />
-            )}
-          </button>
+          <div className="flex shrink-0 items-center gap-2">
+            <NotificationBell />
+            <button
+              type="button"
+              onClick={() => setMobileOpen((open) => !open)}
+              aria-expanded={mobileOpen}
+              aria-label={
+                mobileOpen ? "Close navigation menu" : "Open navigation menu"
+              }
+              className="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-slate-200 text-slate-600 transition hover:bg-slate-50"
+            >
+              {mobileOpen ? (
+                <X className="h-5 w-5" />
+              ) : (
+                <Menu className="h-5 w-5" />
+              )}
+            </button>
+          </div>
         </div>
         <Link
           href="/settings#profile"

@@ -10,11 +10,15 @@ import {
   type ReactNode,
 } from "react";
 import { useQueryClient } from "@tanstack/react-query";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   AlertCircle,
+  Eye,
+  EyeOff,
   LoaderCircle,
   LockKeyhole,
-  Zap,
+  Plug,
 } from "lucide-react";
 import { toast } from "sonner";
 import {
@@ -45,6 +49,7 @@ export function useAuth() {
 
 export function AuthGate({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
+  const router = useRouter();
   const [email, setEmail] = useState<string | null>(null);
   const [sessionDurationHours, setSessionDurationHours] = useState(12);
   const [expiresAt, setExpiresAt] = useState<string | null>(null);
@@ -99,11 +104,18 @@ export function AuthGate({ children }: { children: ReactNode }) {
   }, [email, expiresAt, queryClient]);
 
   const signOut = async () => {
-    await logout();
-    queryClient.clear();
-    setEmail(null);
-    setExpiresAt(null);
-    setSessionError("");
+    // The server deletes the session token and clears its cookie; the
+    // browser cache is cleared too so no account data stays behind.
+    try {
+      await logout();
+    } finally {
+      queryClient.clear();
+      setEmail(null);
+      setExpiresAt(null);
+      setSessionError("");
+      window.localStorage.removeItem("mytnb-pd-saved-email");
+      router.replace("/");
+    }
   };
 
   const updateSessionDurationSetting = async (hours: number) => {
@@ -169,6 +181,7 @@ function SignIn({
   const queryClient = useQueryClient();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [discovering, setDiscovering] = useState(false);
@@ -241,7 +254,7 @@ function SignIn({
         <div className="w-full max-w-md">
           <div className="mb-6 flex items-center justify-center gap-3">
             <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-brand-600">
-              <Zap className="h-5 w-5 text-white" />
+              <Plug className="h-5 w-5 text-white" />
             </div>
             <span className="text-xl font-semibold text-slate-800">
               MyTNB-PD
@@ -297,25 +310,41 @@ function SignIn({
                 <span className="text-xs font-medium text-slate-700">
                   Password
                 </span>
-                <input
-                  type="password"
-                  name="password"
-                  autoComplete="current-password"
-                  required
-                  value={password}
-                  onChange={(event) => setPassword(event.target.value)}
-                  className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
-                  placeholder="Your myTNB password"
-                />
+                <div className="relative">
+                  <input
+                    type={showPassword ? "text" : "password"}
+                    name="password"
+                    autoComplete="current-password"
+                    required
+                    value={password}
+                    onChange={(event) => setPassword(event.target.value)}
+                    className="w-full rounded-lg border border-slate-300 py-2.5 pl-3 pr-12 text-sm outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
+                    placeholder="Your myTNB password"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((shown) => !shown)}
+                    aria-label={showPassword ? "Hide password" : "Show password"}
+                    aria-pressed={showPassword}
+                    title={showPassword ? "Hide password" : "Show password"}
+                    className="absolute inset-y-0 right-0 flex w-12 items-center justify-center rounded-r-lg text-slate-500 transition hover:text-slate-800"
+                  >
+                    {showPassword ? (
+                      <EyeOff className="h-5 w-5" />
+                    ) : (
+                      <Eye className="h-5 w-5" />
+                    )}
+                  </button>
+                </div>
               </label>
 
-              <div className="flex flex-col gap-2 text-xs text-slate-500 sm:flex-row sm:items-center sm:justify-between">
-                <label className="inline-flex items-center gap-2">
+              <div className="flex flex-col gap-2 text-sm text-slate-600 sm:flex-row sm:items-center sm:justify-between">
+                <label className="inline-flex cursor-pointer items-center gap-3 py-1">
                   <input
                     type="checkbox"
                     checked={rememberEmail}
                     onChange={(event) => setRememberEmail(event.target.checked)}
-                    className="h-4 w-4 rounded border-slate-300 text-brand-600 focus:ring-brand-500"
+                    className="h-5 w-5 cursor-pointer rounded border-slate-300 text-brand-600 focus:ring-brand-500"
                   />
                   Remember email on this device
                 </label>
@@ -324,7 +353,7 @@ function SignIn({
               <button
                 type="submit"
                 disabled={submitting}
-                className="flex w-full items-center justify-center gap-2 rounded-lg bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-60"
+                className="flex min-h-12 w-full items-center justify-center gap-2 rounded-lg bg-brand-600 px-4 py-3 text-base font-semibold text-white transition hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {submitting ? (
                   <LoaderCircle className="h-4 w-4 animate-spin" />
@@ -350,6 +379,16 @@ function SignIn({
               </p>
             </div>
           </section>
+
+          <nav
+            aria-label="Help and legal"
+            className="mt-5 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-sm"
+          >
+            <Link href="/contact" className="inline-flex min-h-10 items-center font-medium text-slate-600 hover:text-slate-900 hover:underline">Contact</Link>
+            <Link href="/terms" className="inline-flex min-h-10 items-center font-medium text-slate-600 hover:text-slate-900 hover:underline">Terms</Link>
+            <Link href="/privacy" className="inline-flex min-h-10 items-center font-medium text-slate-600 hover:text-slate-900 hover:underline">Privacy Policy</Link>
+            <Link href="/cookies" className="inline-flex min-h-10 items-center font-medium text-slate-600 hover:text-slate-900 hover:underline">Cookies</Link>
+          </nav>
         </div>
       </main>
       {discovering && <AppLoading message="Finding your myTNB accounts…" />}
@@ -366,7 +405,7 @@ function AppLoading({ message }: { message: string }) {
     >
       <div className="text-center">
         <div className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-2xl bg-brand-600 shadow-lg shadow-brand-600/25">
-          <Zap className="h-7 w-7 text-white" />
+          <Plug className="h-7 w-7 text-white" />
         </div>
         <p className="text-lg font-semibold text-slate-900">MyTNB-PD</p>
         <div className="mx-auto my-4 h-1.5 w-48 overflow-hidden rounded-full bg-brand-100">

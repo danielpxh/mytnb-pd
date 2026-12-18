@@ -17,11 +17,27 @@ import { DataExportMenu } from "@/components/dashboard/DataExportMenu";
 
 const col = createColumnHelper<MonthlyBill>();
 
+const STATUS_FILTERS = [
+  { value: "all", label: "All" },
+  { value: "paid", label: "Paid" },
+  { value: "unpaid", label: "Unpaid" },
+  { value: "unbilled", label: "Unbilled" },
+  { value: "unknown", label: "Unknown" },
+] as const;
+
+type StatusFilter = (typeof STATUS_FILTERS)[number]["value"];
+
 const columns = [
-  col.accessor((row) => monthLabel(row.year, row.month), {
+  // Sort key is year * 100 + month so ordering follows the calendar
+  // (Jan 2026 < Feb 2026 < … < Dec 2026), not the alphabetical label.
+  col.accessor((row) => row.year * 100 + row.month, {
     id: "period",
     header: "Period",
-    cell: (info) => <span className="font-medium">{info.getValue()}</span>,
+    cell: (info) => (
+      <span className="font-medium">
+        {monthLabel(info.row.original.year, info.row.original.month)}
+      </span>
+    ),
   }),
   col.accessor("usage_kwh", {
     header: "Usage",
@@ -73,9 +89,28 @@ export function BillsTable({ data }: { data: MonthlyBill[] }) {
   const [sorting, setSorting] = useState<SortingState>([
     { id: "period", desc: true },
   ]);
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
+  const [yearFilter, setYearFilter] = useState<string>("all");
+
+  const years = Array.from(new Set(data.map((bill) => bill.year))).sort(
+    (a, b) => b - a,
+  );
+  const statusCounts = Object.fromEntries(
+    STATUS_FILTERS.map(({ value }) => [
+      value,
+      value === "all"
+        ? data.length
+        : data.filter((bill) => bill.payment_status === value).length,
+    ]),
+  ) as Record<StatusFilter, number>;
+  const filteredData = data.filter(
+    (bill) =>
+      (statusFilter === "all" || bill.payment_status === statusFilter) &&
+      (yearFilter === "all" || String(bill.year) === yearFilter),
+  );
 
   const table = useReactTable({
-    data,
+    data: filteredData,
     columns,
     state: { sorting },
     onSortingChange: setSorting,
@@ -108,6 +143,44 @@ export function BillsTable({ data }: { data: MonthlyBill[] }) {
           }))}
         />
       </div>
+      {data.length > 0 && (
+        <div className="flex flex-col gap-3 border-b border-slate-200 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-wrap gap-2" role="group" aria-label="Filter by payment status">
+            {STATUS_FILTERS.map(({ value, label }) => (
+              <button
+                key={value}
+                type="button"
+                aria-pressed={statusFilter === value}
+                onClick={() => setStatusFilter(value)}
+                className={cn(
+                  "inline-flex min-h-10 items-center gap-2 rounded-full border px-3.5 py-1.5 text-sm font-medium transition",
+                  statusFilter === value
+                    ? "border-brand-600 bg-brand-600 text-white"
+                    : "border-slate-200 text-slate-600 hover:bg-slate-50",
+                )}
+              >
+                {label}
+                <span className="text-xs opacity-80">{statusCounts[value]}</span>
+              </button>
+            ))}
+          </div>
+          <label className="flex items-center gap-2 text-sm text-slate-600">
+            <span>Year</span>
+            <select
+              value={yearFilter}
+              onChange={(event) => setYearFilter(event.target.value)}
+              className="min-h-10 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm"
+            >
+              <option value="all">All years</option>
+              {years.map((year) => (
+                <option key={year} value={String(year)}>
+                  {year}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+      )}
       <div className="overflow-x-auto">
       <table className="w-full text-sm">
         <thead className="border-b border-slate-200 bg-slate-50">
